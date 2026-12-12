@@ -88,6 +88,9 @@ pve-lvm-audit.sh 104,112,120
 pve-lvm-audit.sh --nvme --sum
 ```
 
+## Example Output
+![Proxmox LVM & Thin-Pool Audit Screenshot](docs/pve-lvm-audit.png)
+
 ---
 
 ## Column & Status Reference
