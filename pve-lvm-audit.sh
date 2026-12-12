@@ -215,7 +215,11 @@ for VG in $TARGET_VGS; do
                 elif (( $(echo "$size_gb < 0.05" | bc -l) )); then
                     t_stat="EFI/TPM"; c_stat="$GRAY"
                 elif [[ "$data_pct" == "100.00" ]]; then
-                    t_stat="No TRIM?"; c_stat="$YELLOW"
+                    if [[ "$t_type" == "VM" && "$t_disc" == "ON" && "$t_ssd" == "ON" ]]; then
+                        t_stat="100% Full"; c_stat="$CYAN"
+                    else
+                        t_stat="No TRIM?"; c_stat="$YELLOW"
+                    fi
                 fi
             fi
         else
@@ -254,18 +258,19 @@ fi
 
 echo "$LINE"
 echo -e "${BLUE}VG & Thin-Pool Status (Real Physical Usage):${NC}"
-printf "%-15s %-12s %-12s %-12s %-10s %-10s\n" "VG" "Pool-Size" "Real-Used" "Real-Free" "Usage" "Overprov."
-echo "--------------------------------------------------------------------------------"
+printf "%-15s %-12s %-12s %-12s %-10s %-10s %-10s\n" "VG" "Pool-Size" "Real-Used" "Real-Free" "Usage" "Meta" "Overprov."
+echo "------------------------------------------------------------------------------------------"
 
 for VG in $TARGET_VGS; do
-    TP_INFO=$(lvs "$VG" --units g --noheadings -o lv_size,data_percent,lv_attr --nolocking | awk '$3 ~ /^t/ {print $1, $2; exit}')
+    TP_INFO=$(lvs "$VG" --units g --noheadings -o lv_size,data_percent,metadata_percent,lv_attr --nolocking | awk '$4 ~ /^t/ {print $1, $2, $3; exit}')
     VIRT_SUM=$(lvs "$VG" --units g --noheadings -o lv_size,lv_attr --nolocking | grep -vE "^\[|tp_|^\s*(root|swap|data)\b" | awk '$2 !~ /^t/ {gsub("g","",$1); gsub(",",".",$1); sum+=$1} END {printf "%.2f", sum}')
     [[ -z "$VIRT_SUM" ]] && VIRT_SUM="0.00"
 
     if [ -n "$TP_INFO" ]; then
-        read -r tp_size tp_pct <<< "$TP_INFO"
+        read -r tp_size tp_pct tp_meta <<< "$TP_INFO"
         tp_size_gb=$(echo "$tp_size" | tr -d 'g' | tr ',' '.')
         tp_pct=$(echo "$tp_pct" | tr ',' '.')
+        tp_meta=$(echo "$tp_meta" | tr ',' '.')
 
         tp_used_gb=$(printf "%.2f" "$(echo "scale=4; $tp_size_gb * $tp_pct / 100" | bc)")
         tp_free_gb=$(printf "%.2f" "$(echo "scale=4; $tp_size_gb - $tp_used_gb" | bc)")
@@ -275,22 +280,27 @@ for VG in $TARGET_VGS; do
         (( $(echo "$tp_pct > 75.0" | bc -l) )) && c_pct="$YELLOW"
         (( $(echo "$tp_pct > 85.0" | bc -l) )) && c_pct="$RED"
 
+        c_meta="$GREEN"
+        (( $(echo "$tp_meta > 75.0" | bc -l) )) && c_meta="$YELLOW"
+        (( $(echo "$tp_meta > 85.0" | bc -l) )) && c_meta="$RED"
+
         c_over="$GREEN"
         (( $(echo "$over_prov > 1.0" | bc -l) )) && c_over="$YELLOW"
         (( $(echo "$over_prov > 1.5" | bc -l) )) && c_over="$RED"
 
-        printf "%-15s %-12s %-12s %-12s %b %b\n" \
+        printf "%-15s %-12s %-12s %-12s %b %b %b\n" \
             "$VG" \
             "${tp_size_gb}G" \
             "${tp_used_gb}G" \
             "${tp_free_gb}G" \
             "$(col_pad "${tp_pct}%" "$c_pct" 10)" \
+            "$(col_pad "${tp_meta}%" "$c_meta" 10)" \
             "$(col_pad "${over_prov}x" "$c_over" 10)"
     else
         vg_s=$(vgs "$VG" --units g --noheadings -o vg_size | tr -d 'g' | tr ',' '.' | xargs)
         vg_f=$(vgs "$VG" --units g --noheadings -o vg_free | tr -d 'g' | tr ',' '.' | xargs)
         vg_u=$(printf "%.2f" "$(echo "scale=4; $vg_s - $vg_f" | bc)")
-        printf "%-15s %-12s %-12s %-12s %-10s %-10s\n" "$VG" "${vg_s}G" "${vg_u}G" "${vg_f}G" "Thick" "---"
+        printf "%-15s %-12s %-12s %-12s %-10s %-10s %-10s\n" "$VG" "${vg_s}G" "${vg_u}G" "${vg_f}G" "Thick" "---" "---"
     fi
 done
 
@@ -303,5 +313,6 @@ echo -e "IO-Thr : Performance boost for VMs. Requires 'VirtIO SCSI single' contr
 echo -e "Cache  : ${GREEN}WB${NC} = Write-back (Fast, safe with UPS). ${YELLOW}Def${NC} = No Cache (Safer, slower)."
 echo -e "SSD    : Emulates SSD hardware so guest OS knows TRIM is supported."
 echo -e "Disc.  : 'Discard' passes deleted guest blocks back to the Thin-Pool."
+echo -e "Meta   : Thin-Pool metadata usage. High usage (>85%) risks locking the pool read-only."
 echo -e "Status : ${YELLOW}No TRIM?${NC} -> Run 'fstrim -av' inside the VM (or 'pct fstrim <ID>' on host) to reclaim space."
-
+echo -e "         ${CYAN}100% Full${NC} -> Discard & SSD are ON, disk is physically full (e.g. Swap or full FS)."

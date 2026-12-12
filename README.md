@@ -5,7 +5,7 @@ A lightweight, zero-bloat Bash audit tool for **Proxmox VE** that inspects all L
 ## Why this tool?
 
 In Proxmox VE, it is easy to lose track of thin-provisioned storage and disk flags across dozens of VMs and containers:
-- **Reclaimable Space (`No TRIM?`):** Detects disks sitting at `100%` allocation because `Discard` or `SSD emulation` is disabled or `fstrim` hasn't been run.
+- **Reclaimable Space (`No TRIM?` vs. `100% Full`):** Detects disks sitting at `100%` allocation because `Discard` or `SSD emulation` is disabled or `fstrim` hasn't been run, while cleanly distinguishing volumes that are genuinely full despite active TRIM flags.
 - **Performance Flags:** Checks at a glance if `IO-Thread`, `SSD emulation`, `Discard`, and `Write-back` cache are enabled per disk.
 - **Orphaned & Unused Disks:** Identifies `UNUSED` disks still attached to configs, `ORPHAN` volumes missing from configs, or `NO OWNER` LVs without an existing VM/LXC.
 - **Real Thin-Pool Capacity:** `vgs` often shows `0.00g` free when a Thin-Pool claims the whole VG. This tool calculates the **real physical free space** and your **overprovisioning ratio**.
@@ -74,7 +74,8 @@ pve-lvm-audit.sh --nvme --sum
 
 ## Column & Status Reference
 
-### Columns
+
+### Volume Columns
 - **Type:** `VM` (QEMU), `LXC` (Container), or `EXT` (External/Unassigned LV).
 - **Virt.Sz:** Provisioned virtual disk size.
 - **RealUsed:** Actual physical space consumed in the Thin-Pool (`Data%`).
@@ -84,16 +85,22 @@ pve-lvm-audit.sh --nvme --sum
 - **Disc.:** `ON` if `discard=on` is enabled.
 - **Ratio:** Percentage of `Virt.Sz` relative to the total Volume Group capacity.
 
+### Thin-Pool Summary Columns
+- **Pool-Size / Real-Used / Real-Free:** Total thin-pool capacity and actual physical space used vs. available.
+- **Usage:** Thin-pool data allocation percentage (`>75%` yellow, `>85%` red).
+- **Meta:** Thin-pool metadata usage (`metadata_percent`, `>75%` yellow, `>85%` red). High metadata usage (`>85%`) risks locking the thin-pool into read-only mode.
+- **Overprov.:** Ratio of total provisioned virtual disk sizes to physical thin-pool capacity (`>1.0x` yellow, `>1.5x` red).
+
 ### Status Badges
 - **`OK`**: Volume is properly attached and within normal thin-pool usage.
-- **`No TRIM?`**: Volume reports `100%` usage. Enable *Discard* + *SSD emulation* and run `fstrim -av` inside the VM (or `pct fstrim <VMID>` on the host for LXC).
+- **`No TRIM?`**: Volume reports `100%` usage without active *Discard* + *SSD emulation* flags (or pending `fstrim`). Enable both flags and run `fstrim -av` inside the VM (or `pct fstrim <VMID>` on the host for LXC).
+- **`100% Full`**: Volume reports `100%` usage even though both *Discard* and *SSD emulation* are enabled (e.g., swap disks or genuinely full filesystems).
 - **`UNUSED (GUI)`**: Disk is detached (`unusedX`) in the VM config and can be removed in the Proxmox Web UI if no longer needed.
 - **`ORPHAN`**: Volume has a VMID prefix, and the config exists, but the disk is not referenced in the config file.
 - **`NO OWNER`**: No matching VM or LXC config exists for this volume.
 - **`SNAPSHOT` / `RAM-STATE` / `TEMPLATE` / `CLOUDINIT` / `EFI/TPM`**: Special Proxmox volumes automatically excluded from false-positive TRIM warnings.
 
 ---
-
 ## License
 
 This project is licensed under the **MIT License**.
