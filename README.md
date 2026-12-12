@@ -11,7 +11,6 @@ In Proxmox VE, it is easy to lose track of thin-provisioned storage and disk fla
 - **Real Thin-Pool Capacity:** `vgs` often shows `0.00g` free when a Thin-Pool claims the whole VG. This tool calculates the **real physical free space** and your **overprovisioning ratio**.
 
 ---
-
 ## Example Output
 ![Proxmox LVM & Thin-Pool Audit Screenshot](docs/pve-lvm-audit.png)
 ---
