@@ -13,24 +13,7 @@ In Proxmox VE, it is easy to lose track of thin-provisioned storage and disk fla
 ---
 
 ## Example Output
-
-```text
-Proxmox LVM & Thin-Pool Configuration Audit (VGs: pve vg_nvme)
---------------------------------------------------------------------------------------------------------------------------------
-Type   VG              LV-Name                        Virt.Sz    RealUsed   IO-Thr   Cache    SSD    Disc.  Ratio    Status
---------------------------------------------------------------------------------------------------------------------------------
-VM     pve             vm-104-disk-0                  55.00G     36.87G     ON       WB       ON     ON     11.83%   OK
-VM     vg_nvme         vm-100-disk-0                  50.00G     50.00G     ON       WB       OFF    ON     2.68%    No TRIM?
-LXC    vg_nvme         vm-101-disk-0                  8.00G      7.86G      ---      ---      ---    ---    0.43%    OK
-VM     vg_nvme         vm-104-disk-1                  60.00G     60.00G     OFF      Def      OFF    OFF    3.22%    UNUSED (GUI)
---------------------------------------------------------------------------------------------------------------------------------
-VG & Thin-Pool Status (Real Physical Usage):
-VG              Pool-Size    Real-Used    Real-Free    Usage      Overprov.
---------------------------------------------------------------------------------
-pve             1754.72G     499.74G      1254.98G     28.48%     0.91x
---------------------------------------------------------------------------------------------------------------------------------
-```
-
+![Proxmox LVM & Thin-Pool Audit Screenshot](docs/pve-lvm-audit.png)
 ---
 
 ## Prerequisites
@@ -87,9 +70,6 @@ pve-lvm-audit.sh 104,112,120
 # Audit only NVMe pools and show total provisioned vs. real used space
 pve-lvm-audit.sh --nvme --sum
 ```
-
-## Example Output
-![Proxmox LVM & Thin-Pool Audit Screenshot](docs/pve-lvm-audit.png)
 
 ---
 
