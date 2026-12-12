@@ -50,13 +50,13 @@ apt update && apt install -y bc
 Download the script directly onto your Proxmox node and make it executable:
 
 ```bash
-wget -O /usr/local/bin/pve-lvm-audit https://raw.githubusercontent.com/YOUR_USERNAME/YOUR_REPO/main/pve-lvm-audit.sh
-chmod +x /usr/local/bin/pve-lvm-audit
+wget -O /usr/local/bin/pve-lvm-audit.sh https://raw.githubusercontent.com/allcom01/pve-lvm-audit/main/pve-lvm-audit.sh
+chmod +x /usr/local/bin/pve-lvm-audit.sh
 ```
 
 Run it from anywhere:
 ```bash
-pve-lvm-audit
+pve-lvm-audit.sh
 ```
 
 ---
@@ -64,7 +64,7 @@ pve-lvm-audit
 ## Usage & Options
 
 ```bash
-pve-lvm-audit [OPTIONS] [VMID1,VMID2,...]
+pve-lvm-audit.sh [OPTIONS] [VMID1,VMID2,...]
 ```
 
 | Option / Argument | Description |
@@ -79,13 +79,13 @@ pve-lvm-audit [OPTIONS] [VMID1,VMID2,...]
 
 ```bash
 # Audit all VGs and containers/VMs
-pve-lvm-audit
+pve-lvm-audit.sh
 
 # Check only specific VMs (e.g., before migration or cleanup)
-pve-lvm-audit 104,112,120
+pve-lvm-audit.sh 104,112,120
 
 # Audit only NVMe pools and show total provisioned vs. real used space
-pve-lvm-audit --nvme --sum
+pve-lvm-audit.sh --nvme --sum
 ```
 
 ---
