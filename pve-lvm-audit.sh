@@ -214,6 +214,7 @@ for VG in $TARGET_VGS; do
                     t_stat="TEMPLATE"; c_stat="$CYAN"
                 elif (( $(echo "$size_gb < 0.05" | bc -l) )); then
                     t_stat="EFI/TPM"; c_stat="$GRAY"
+                    t_io="---"; c_io="$GRAY"; t_cache="---"; c_cache="$GRAY"; t_ssd="---"; c_ssd="$GRAY"; t_disc="---"; c_disc="$GRAY"
                 elif [[ "$data_pct" == "100.00" ]]; then
                     if [[ "$t_type" == "VM" && "$t_disc" == "ON" && "$t_ssd" == "ON" ]]; then
                         t_stat="100% Full"; c_stat="$CYAN"
